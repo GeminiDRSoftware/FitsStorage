@@ -5,7 +5,7 @@ import datetime
 from requests import RequestException
 
 import astrodata
-import gemini_instruments
+import astrodata_gemini
 
 
 if __name__ == "__main__":

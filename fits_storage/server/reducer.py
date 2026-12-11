@@ -26,7 +26,7 @@ except (ImportError, OSError, AttributeError):
 from astropy.io import fits
 
 import astrodata
-import gemini_instruments
+import astrodata_gemini
 
 from sqlalchemy.exc import MultipleResultsFound, NoResultFound
 from sqlalchemy import delete

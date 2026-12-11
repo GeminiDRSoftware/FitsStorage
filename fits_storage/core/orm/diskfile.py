@@ -27,7 +27,7 @@ if fsc.is_server:
 import astrodata
 # DO NOT REMOVE THIS IMPORT, IT INITIALIZES THE ASTRODATA FACTORY
 # noinspection PyUnresolvedReferences
-import gemini_instruments      # pylint: disable=unused-import
+import astrodata_gemini      # pylint: disable=unused-import
 
 
 class DiskFile(Base):

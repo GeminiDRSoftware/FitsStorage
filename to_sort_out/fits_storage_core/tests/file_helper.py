@@ -19,7 +19,7 @@ for path in (db_config.storage_root,):  # may have more paths as I evolve the te
 # import fits_storage
 import gemini_obs_db
 # from fits_storage import fits_storage_config
-from gemini_instruments import gmu
+from astrodata_gemini import gmu
 from gemini_obs_db import db_config
 
 # have to override this here for now, before diskfile import

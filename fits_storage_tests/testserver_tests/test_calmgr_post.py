@@ -11,7 +11,7 @@ from recipe_system.cal_service.calrequestlib import get_descriptors_dict
 from recipe_system.cal_service.remotedb import make_dict_json_encodable
 
 import astrodata
-import gemini_instruments
+import astrodata_gemini
 
 def test_jsoncalmgr_post(tmp_path):
     filename = 'N20220108S0234.fits.bz2'

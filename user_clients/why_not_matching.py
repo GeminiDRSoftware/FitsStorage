@@ -5,7 +5,7 @@ from os.path import basename
 from recipe_system.cal_service.localmanager import LocalManager, extra_descript, args_for_cals
 from recipe_system.cal_service.calrequestlib import get_cal_requests
 import astrodata
-import gemini_instruments
+import astrodata_gemini
 from gemini_calmgr.cal import get_cal_object
 
 from sqlalchemy.sql.elements import BooleanClauseList, BinaryExpression

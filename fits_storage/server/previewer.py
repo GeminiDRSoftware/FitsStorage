@@ -11,7 +11,7 @@ import matplotlib.pyplot as plt
 from sqlalchemy import select
 from sqlalchemy.exc import NoResultFound
 
-from gemini_instruments.gmos.pixel_functions import get_bias_level
+from astrodata_gemini.gmos.pixel_functions import get_bias_level
 
 # This causes a circular import if fits storage tries to call dragons and
 # fits storage has using_previews=True. This is because it does a

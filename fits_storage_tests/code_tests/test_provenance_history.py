@@ -2,7 +2,7 @@ import datetime
 import os
 
 import astrodata
-import gemini_instruments
+import astrodata_gemini
 from astrodata.provenance import add_history
 
 from fits_storage.server.orm.provenancehistory import ingest_provenancehistory

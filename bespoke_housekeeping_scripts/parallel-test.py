@@ -53,7 +53,7 @@ from astropy.io.fits import open as pfopen
 from astropy.io.fits.verify import VerifyError
 
 import astrodata
-import gemini_instruments
+import astrodata_gemini
 
 from fits_storage.utils.gemini_fits_validator import RuleStack
 from fits_storage.utils.gemini_fits_validator import RuleSet

@@ -13,7 +13,7 @@ except (ValueError, ImportError):
     from ..gemini_metadata_utils import GeminiProgram, GeminiObservation, GeminiDataLabel
 
 import astrodata
-import gemini_instruments
+import astrodata_gemini
 from datetime import datetime, timedelta
 from io import StringIO
 import sys

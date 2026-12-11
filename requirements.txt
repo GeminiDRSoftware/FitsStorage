@@ -4,7 +4,7 @@
 # by FitsStorage
 #
 # astrodata
-# gemini_instruments
+# astrodata_gemini
 SQLAlchemy>=2
 python-dateutil
 numpy

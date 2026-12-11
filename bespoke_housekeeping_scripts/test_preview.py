@@ -2,7 +2,7 @@ import sys
 
 import astrodata
 # noinspection PyUnresolvedReferences
-import gemini_instruments
+import astrodata_gemini
 
 from fits_storage.utils.previewqueue import PreviewQueueUtil
 from fits_storage.logger import setdebug, setdemon
