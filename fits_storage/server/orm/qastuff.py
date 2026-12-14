@@ -440,17 +440,17 @@ class QAmetricSB(Base, MetricDictMixin):
         sb_dict = metrics['sb']
         sb.comment = ", ".join(sb_dict.get('comment'))
 
-        # Sometimes the QAP sends unreasonable values which
+        # Sometimes the QAP sends unreasonable values (or Nones) which
         # exceed the data type definition acceptable ranges
-        if sb_dict.get('mag') < 100:
+        if sb_dict.get('mag', 1000) < 100:
             sb.mag = sb_dict.get('mag')
-        if sb_dict.get('mag_std') < 100:
+        if sb_dict.get('mag_std', 1000) < 100:
             sb.mag_std = sb_dict.get('mag_std')
-        if sb_dict.get('electrons') < 100000:
+        if sb_dict.get('electrons', 1000000) < 100000:
             sb.electrons = sb_dict.get('electrons')
-        if sb_dict.get('electrons_std') < 100000:
+        if sb_dict.get('electrons_std', 1000000) < 100000:
             sb.electrons_std = sb_dict.get('electrons_std')
-        sb.nsamples = sb_dict.get('nsamples')
+        sb.nsamples = sb_dict.get('nsamples', 0)
         sb.percentile_band = sb_dict.get('percentile_band')
 
         return sb
