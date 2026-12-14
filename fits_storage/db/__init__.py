@@ -50,7 +50,13 @@ def sessionfactory(reload=False):
         else:
             args = {'echo': fsc.database_debug}
         _saved_engine = create_engine(fsc.database_url, future=True, **args)
+        if _saved_engine is None:
+            raise RuntimeError("create_engine returned None in sessionfactory")
+
         _saved_sessionfactory = sessionmaker(_saved_engine, future=True)
+        if _saved_sessionfactory is None:
+            raise RuntimeError("sessionmaker returned None in sessionfactory")
+
     return _saved_sessionfactory()
 
 
