@@ -448,15 +448,22 @@ class CalibrationGHOST(Calibration):
             records that match the criteria
         """
 
-        descripts = (
+        descripts = [
             Header.instrument,
             Header.observation_type,
             Ghost.focal_plane_mask,
-            )
+            ]
 
         filters = (
             Ghost.detector_name.contains('ICX674'),
         )
+
+        # We need to match exposure time for on-sky observations
+        # (the exposure time has been munged in the processed_slit to match
+        # the science exposure that needs it. Also note exposure_time is a
+        # Numeric data type, not float, so can be tested for equality
+        if self.descriptors['observation_type'] not in ('ARC', 'BIAS', 'FLAT'):
+            descripts.append(Header.exposure_time)
 
         # this may change pending feedback from Kathleen
         red = 'PROCESSED_ARC' if self.descriptors['observation_type'] == \
