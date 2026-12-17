@@ -23,7 +23,7 @@ def test_header(tmp_path):
     assert header.instrument == 'NIRI'
     assert header.ut_datetime == \
            datetime.datetime(2020, 1, 27, 6, 11, 21, 900000)
-    assert header.ut_datetime_secs == 633420681
+    assert header.ut_datetime_usecs == 633420681900000
     assert header.local_time == datetime.time(20, 11, 21, 900000)
     assert header.observation_type == 'OBJECT'
     assert header.observation_class == 'science'

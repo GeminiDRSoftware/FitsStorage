@@ -82,7 +82,7 @@ class Header(Base):
     telescope = Column(TELESCOPE_ENUM, index=True)
     instrument = Column(Text, index=True)
     ut_datetime = Column(DateTime(timezone=False), index=True)
-    ut_datetime_secs = Column(BigInteger, index=True)
+    ut_datetime_usecs = Column(BigInteger, index=True)
     local_time = Column(Time(timezone=False))
     observation_type = Column(OBSTYPE_ENUM, index=True)
     observation_class = Column(OBSCLASS_ENUM, index=True)
@@ -259,7 +259,7 @@ class Header(Base):
 
         # Date and times part
         self.ut_datetime = parser.ut_datetime()
-        self.ut_datetime_secs = parser.ut_datetime_secs()
+        self.ut_datetime_usecs = parser.ut_datetime_usecs()
         self.local_time = parser.local_time()
 
         # Data Types

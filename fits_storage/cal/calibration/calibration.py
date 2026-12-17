@@ -1,11 +1,11 @@
 """
 This module holds the Calibration superclass
 """
-
+import datetime
 import functools
 from fits_storage.core.orm.diskfile import DiskFile
 from fits_storage.core.orm.header import Header
-from fits_storage.gemini_metadata_utils import UT_DATETIME_SECS_EPOCH
+from fits_storage.gemini_metadata_utils import UT_DATETIME_USECS_EPOCH
 
 from ast import literal_eval
 
@@ -290,10 +290,12 @@ class CalQuery(object):
             else tuple(extra_order_terms)
 
         # Order by absolute time separation.
-        targ_ut_dt_secs = int((self.descr['ut_datetime']
-                               - UT_DATETIME_SECS_EPOCH)
-                               .total_seconds())
-        def_order = func.abs(Header.ut_datetime_secs - targ_ut_dt_secs)
+        targ_ut_td = self.descr['ut_datetime'] - UT_DATETIME_USECS_EPOCH
+        # Per timedelta documentation, use td / timedelta(microseconds=1)
+        # in preference to 1E6 * td.total_seconds(). We use // to get an int
+        targ_ut_dt_usecs = targ_ut_td // datetime.timedelta(microseconds=1)
+
+        def_order = func.abs(Header.ut_datetime_usecs - targ_ut_dt_usecs)
         # If returning both raw and processed, return processed first.
         processing_order = desc(Header.processing)
         order = (def_order, processing_order) + extra_order

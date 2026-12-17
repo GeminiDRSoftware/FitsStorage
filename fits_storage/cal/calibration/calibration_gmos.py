@@ -4,13 +4,14 @@ The CalibrationGMOS class
 """
 
 import math
+import datetime
 
 from sqlalchemy import asc, func, Float
 
 from fits_storage.core.orm.header import Header
 from fits_storage.cal.orm.gmos import Gmos
 
-from fits_storage.gemini_metadata_utils import UT_DATETIME_SECS_EPOCH
+from fits_storage.gemini_metadata_utils import UT_DATETIME_USECS_EPOCH
 
 from .calibration import Calibration
 from .calibration import not_imaging
@@ -924,14 +925,17 @@ class CalibrationGMOS(Calibration):
 
         # absolute time separation part first
 
-        # Normalization factor supplied in days, need seconds
-        norm_secs = float(time_range * 86400)
+        # Normalization factor supplied in days, need micro seconds
+        norm_usecs = float(time_range * 86400 * 1_000_000)
 
-        sci_ut_dt_secs = int((self.descriptors['ut_datetime']
-                               - UT_DATETIME_SECS_EPOCH).total_seconds())
+        sci_ut_td = self.descriptors['ut_datetime'] - UT_DATETIME_USECS_EPOCH
+        # Per timedelta documentation, use td / timedelta(microseconds=1)
+        # in preference to 1E6 * td.total_seconds(). Use // to get an int
+        sci_ut_dt_usecs = sci_ut_td // datetime.timedelta(microseconds=1)
+
         dt_score = func.abs(
-            func.cast((Header.ut_datetime_secs - sci_ut_dt_secs), Float)
-            / norm_secs)
+            func.cast((Header.ut_datetime_usecs - sci_ut_dt_usecs), Float)
+            / norm_usecs)
         sci_wl = self.descriptors['central_wavelength']
         wl_score = func.abs(
             func.cast((Header.central_wavelength - sci_wl), Float)

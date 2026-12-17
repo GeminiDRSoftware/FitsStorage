@@ -4,7 +4,7 @@ import dateutil.parser
 
 DATE_LIMIT_LOW = datetime.datetime(1999, 1, 1, 0, 0, 0)
 DATE_LIMIT_HIGH = datetime.datetime(2100, 1, 1, 0, 0, 0)
-UT_DATETIME_SECS_EPOCH = datetime.datetime(2000, 1, 1, 0, 0, 0)
+UT_DATETIME_USECS_EPOCH = datetime.datetime(2000, 1, 1, 0, 0, 0)
 ONEDAY_OFFSET = datetime.timedelta(days=1)
 
 # In Hawaii, where local time is HST == UTC-10, the UTC date rolls over at

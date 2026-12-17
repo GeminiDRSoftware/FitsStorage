@@ -11,7 +11,7 @@ import numpy as np
 
 from fits_storage.gemini_metadata_utils import gemini_processing_mode, gemini_telescope, gemini_instrument, \
     gemini_observation_type, gemini_observation_class, ratodeg, dectodeg, dmstodeg, gemini_readspeed_settings, \
-    gemini_welldepth_settings, UT_DATETIME_SECS_EPOCH
+    gemini_welldepth_settings, UT_DATETIME_USECS_EPOCH
 
 __all__ = ["build_parser"]
 
@@ -230,7 +230,7 @@ class FileParser(ABC):
     def ut_datetime(self) -> Union[datetime, None]:
         raise NotImplementedError()
 
-    def ut_datetime_secs(self) -> Union[int, None]:
+    def ut_datetime_usecs(self) -> Union[int, None]:
         raise NotImplementedError()
 
     def wavefront_sensor(self):
@@ -628,13 +628,16 @@ class AstroDataFileParser(FileParser):
     def ut_datetime(self) -> Union[datetime, None]:
         return self._try_or_none(lambda: self.ad.ut_datetime(), 'Unable to parse UT datetime from header')
 
-    def ut_datetime_secs(self) -> Union[int, None]:
+    def ut_datetime_usecs(self) -> Union[int, None]:
         ut_datetime = self.ut_datetime()
         if ut_datetime is not None:
-            delta = ut_datetime - UT_DATETIME_SECS_EPOCH
-            return int(delta.total_seconds())
+            td = ut_datetime - UT_DATETIME_USECS_EPOCH
+            # Per timedelta documentation, use td / timedelta(microseconds=1)
+            # in preference to 1E6 * td.total_seconds()
+            usecs = td / timedelta(microseconds=1)
+            return int(usecs)
         else:
-            # ut_datetime is None, make ut_datetime_secs None too.
+            # ut_datetime is None, make ut_datetime_usecs None too.
             return None
 
     def wavefront_sensor(self):
