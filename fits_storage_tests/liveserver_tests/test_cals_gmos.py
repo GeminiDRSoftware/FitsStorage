@@ -45,7 +45,7 @@ cals_2022_gmos = {
 
 
 def test_gmoscals():
-    calhelper(getserver(), cals_2022_gmos)
+    calhelper(getserver(), cals_2022_gmos, raw=True)
 
 
 # This should not fail and needs fixing, but don't hold up release for this.
