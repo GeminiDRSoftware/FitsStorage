@@ -18,7 +18,7 @@ def getserver():
     return server
 
 
-def calhelper(base_url, dod):
+def calhelper(base_url, dod, raw=False):
     """
     base_url is the jsoncalmgr url to test against, without the /jsoncalmgr.
     dod is a dict of dicts of the form:
@@ -35,11 +35,15 @@ def calhelper(base_url, dod):
     This function retrieves the associations from base_url/jsoncalmgr for each
     sci_file in cals, and asserts that the first result for each cal type is
     as specified.
+
+    if raw=True, append '/Raw' to the selection when looking up the science file
     """
 
     for item in dod.keys():
         print(f"Testing dict item: {item}")
         url = base_url + '/jsoncalmgr/' + item
+        if raw:
+            url += '/Raw'
         req = requests.get(url)
         assert req.status_code == http.HTTPStatus.OK
         results = req.json()
