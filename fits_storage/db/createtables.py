@@ -87,6 +87,7 @@ if fsc.is_server:
     from fits_storage.server.orm.provenancehistory import Provenance, History
     from fits_storage.server.orm.miscfile import MiscFile
     from fits_storage.server.orm.user import User
+    from fits_storage.server.orm.usersession import UserSession
     from fits_storage.server.orm.userprogram import UserProgram
     from fits_storage.server.orm.usagelog import UsageLog
     from fits_storage.server.orm.querylog import QueryLog
@@ -164,11 +165,12 @@ def get_fitsweb_granthelper():
     grant.insert('tape')
     grant.update('tape')
 
-    # For user management:
-    user_tables = ['users', 'userprogram']
+    # For user and session management:
+    user_tables = ['users', 'userprogram', 'usersession']
     grant.select(user_tables)
     grant.insert(user_tables)
     grant.update(user_tables)
+    grant.delete('usersession')
 
     # Enable the delete button on the admin_file_permissions page
     grant.delete('userprogram')

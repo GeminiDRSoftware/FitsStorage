@@ -846,7 +846,7 @@ def login(things):
         login_methods=', '.join(login_methods),
         username=username,
         redirect=redirect,
-        cookie=user.cookie if user else None,
+        cookie=user.usersession.cookie if user else None,
     )
 
     return template_args
@@ -857,28 +857,14 @@ def logout():
     """
     Log out all archive sessions for this user
     """
-    # Do we have a session cookie?
     ctx = get_context()
 
-    try:
-        cookie = ctx.cookies['gemini_archive_session']
+    # ctx.user is None if the cookie is not valid or the session has expired.
+    user = ctx.user
+    if user is not None:
+        user.log_out_all()
 
-        # Find the user that we are
-        users = ctx.user
-        if isinstance(users, User):
-            users = [users]
-
-        if len(users) > 1:
-            # Eeek, multiple users with the same session cookie!?!?!
-            ctx.log("Logout - Multiple Users with same session cookie: %s"
-                    % cookie)
-        for user in users:
-            user.log_out_all()
-
-        del ctx.cookies['gemini_archive_session']
-    except KeyError:
-        # There was no cookie
-        pass
+    del ctx.cookies['gemini_archive_session']
 
     return {}
 

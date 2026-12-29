@@ -1,12 +1,11 @@
 from functools import wraps
 from contextlib import contextmanager
 import http.cookies
-import datetime
 import json
-import traceback
 import tarfile
 from html import escape
 
+from fits_storage import utcnow
 from fits_storage.web import templating
 
 from fits_storage.server.wsgi.returnobj import Return
@@ -187,7 +186,7 @@ class Response(object):
         """
         Adds the header needed to expire the clinet cookie named ``name``.
         """
-        self.set_cookie(name, expires=datetime.datetime.utcnow())
+        self.set_cookie(name, expires=utcnow())
         return self
 
     def set_cookie(self, name, value='', **kw):

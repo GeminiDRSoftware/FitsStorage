@@ -5,11 +5,10 @@ request we are processing.
 """
 
 from threading import local
-from sqlalchemy.exc import NoResultFound
 
 from .cookies import Cookies
 
-from fits_storage.server.orm.user import User
+from fits_storage.server.orm.usersession import UserSession
 
 from fits_storage.config import get_config
 
@@ -117,9 +116,13 @@ class Context(object):
             # No session cookie, not logged in
             return None
 
-        # Find the user that we are
-        try:
-            return self.session.query(User).filter(User.cookie == cookie).one()
-        except NoResultFound:
-            # This is not a valid session cookie
+        # Find the session with a matching cookie
+        usersession = self.session.query(UserSession) \
+            .filter(UserSession.cookie == cookie).one_or_none()
+
+        # Did we get an  invalid session?
+        if usersession is None or not usersession.valid:
             return None
+
+        # If this is an anonymous session, usersession.user will be None
+        return usersession.user

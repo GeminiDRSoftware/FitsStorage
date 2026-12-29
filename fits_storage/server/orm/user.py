@@ -1,17 +1,28 @@
 from sqlalchemy import Column
-from sqlalchemy import String, Integer, Text, Boolean, DateTime
+from sqlalchemy.orm import relationship
+from sqlalchemy import BigInteger, String, Integer, Text, Boolean, DateTime
 
 from fits_storage.core.orm import Base
 from fits_storage import utcnow
+from fits_storage.server.orm.usersession import UserSession
 
 from hashlib import sha256
 from os import urandom
 from datetime import datetime, timedelta
 from base64 import b32encode, standard_b64encode
 
+from fits_storage.config import get_config
+fsc = get_config()
+
 # Note, password hashing follows the scheme at
 # https://crackstation.net/hashing-security.htm
 
+# Access levels:
+ACCESS_LEVEL_NONE = 0
+ACCESS_LEVEL_ANON = 1
+ACCESS_LEVEL_BASIC = 2
+ACCESS_LEVEL_INTERMEDIATE = 3
+ACCESS_LEVEL_ADVANCED = 4
 
 class User(Base):
     """
@@ -38,11 +49,17 @@ class User(Base):
     superuser = Column(Boolean)
     reset_token = Column(Text)
     reset_token_expires = Column(DateTime)
-    cookie = Column(Text, index=True)
     account_created = Column(DateTime)
     password_changed = Column(DateTime)
     last_login = Column(DateTime)
     last_login_by = Column(Text)
+    access_level = Column(Integer)
+    query_credit = Column(Integer)
+    download_credit = Column(BigInteger)
+    last_credit_topup = Column(DateTime)
+
+    usersession = relationship('UserSession', back_populates='user',
+                               uselist=False, cascade='all, delete-orphan')
 
     def __init__(self, username):
         """
@@ -53,7 +70,6 @@ class User(Base):
         username : str
             Username for the account
         """
-        self.account_type = None
         self.username = username
         self.password = None
         self.gemini_staff = False
@@ -61,8 +77,41 @@ class User(Base):
         self.user_admin = False
         self.superuser = False
         self.reset_token = None
-        self.cookie = None
         self.account_created = utcnow()
+        self.access_level = ACCESS_LEVEL_BASIC
+        self.query_credit = 0
+        self.download_credit = 0
+        self.refresh_credit()
+
+    def refresh_credit(self):
+        topup_days = fsc.get('user_topup_days').get(self.access_level)
+        query_topup = fsc.get('user_query_topup').get(self.access_level, 0)
+        query_max = fsc.get('user_query_max').get(self.access_level, 0)
+        download_topup = fsc.get('user_download_topup').get(self.access_level, 0)
+        download_max = fsc.get('user_download_max').get(self.access_level, 0)
+
+        due = True
+        if self.last_credit_topup is not None:
+            days_since = ((utcnow() - self.last_credit_topup).total_seconds()
+                          / 86400)
+            if topup_days is not None and days_since < topup_days:
+                due = False
+        if due:
+            self.last_credit_topup = utcnow()
+            # Topup and credit values of None are unlimited.
+            if query_topup is None:
+                self.query_credit = None
+            else:
+                self.query_credit = (self.query_credit or 0) + query_topup
+                if query_max is not None and self.query_credit > query_max:
+                        self.query_credit = query_max
+            if download_topup is None:
+                self.download_credit = None
+            else:
+                self.download_credit = (self.download_credit or 0) + download_topup
+                if download_max is not None and self.download_credit > download_max:
+                    self.download_credit = download_max
+
 
     def _clear_reset_token(self):
         self.reset_token = None
@@ -81,7 +130,7 @@ class User(Base):
         """
         self.change_password(password)
         self._clear_reset_token()
-        self.cookie = None
+        self.usersession = None
 
     def change_password(self, password):
         """
@@ -171,17 +220,9 @@ class User(Base):
 
         return False
 
-    def generate_cookie(self):
-        """
-        Generates a random session cookie string for this user.
-        Don't forget to commit the session after calling this.
-
-        """
-        self.cookie = standard_b64encode(urandom(256)).decode('utf-8')
-
     def log_in(self, by=None):
         """
-        Call this when a user successfully logs in.
+        Call this when a user successfully authenticates.
         Returns the session cookie.
         Don't forget to commit the session afterwards.
 
@@ -194,17 +235,22 @@ class User(Base):
         """
         # Void any outstanding password reset tokens
         self._clear_reset_token()
-        # Generate a new session cookie only if one doesn't exist
+
+        # Generate a new session (and cookie) only if one doesn't exist
         # (don't want to expire existing sessions just because we logged in from
         # a new machine)
-        if self.cookie is None:
-            self.generate_cookie()
+        if self.usersession is None:
+            # The UserSession init sets a cookie. Pass the user_id
+            self.usersession = UserSession(self.id)
+
+        # Since they just authenticated, reset their session expiration
+        self.usersession.set_expires()
 
         # Record last_login time and login method
         self.last_login = utcnow()
         self.last_login_by = by
 
-        return self.cookie
+        return self.usersession.cookie
 
     def log_out_all(self):
         """
@@ -213,8 +259,8 @@ class User(Base):
         a new cookie will be generated for them.
 
         """
-        self.cookie = None
-        return self.cookie
+        if self.usersession is not None:
+            self.usersession = None
 
     @property
     def reset_requested(self):
