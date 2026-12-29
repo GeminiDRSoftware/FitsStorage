@@ -9,6 +9,7 @@ from threading import local
 from .cookies import Cookies
 
 from fits_storage.server.orm.usersession import UserSession
+from fits_storage.server.orm.user import ACCESS_LEVEL_ANON, ACCESS_LEVEL_NONE
 
 from fits_storage.config import get_config
 
@@ -59,6 +60,13 @@ class Context(object):
         self._cookies = None
         self.session = None
 
+        # We store usersession and user in the context to avoid multiple
+        # database lookups when they are needed. Since None is a valid value
+        # that we do want to avoid re-determining each time, we use 0 to mean
+        # undetermined.
+        self._usersession = 0
+        self._user = 0
+
     def set_content(self, req, resp, session):
         """
         Sets the request/response objects, and initializes the cookies. Not
@@ -102,6 +110,38 @@ class Context(object):
             return False
 
     @property
+    def usersession(self):
+        """
+        Returns the UserSession orm instance (if any - otherwise None)
+        for this web context. This looks for a 'gemini_archive_session' cookie
+        """
+
+        # Have we looked this up already? See comment in __init__ about the 0.
+        if self._usersession != 0:
+            return self._usersession
+
+        # Do we have a session cookie?
+        try:
+            cookie = self.ctx.cookies['gemini_archive_session']
+        except KeyError:
+            # No session cookie
+            self._usersession = None
+            return self._usersession
+
+        # Look for an usersession with a matching cookie
+        usersession = self.session.query(UserSession) \
+            .filter(UserSession.cookie == cookie).one_or_none()
+
+        # Did we get an invalid session?
+        if usersession is None or not usersession.valid:
+            self._usersession = None
+            return self._usersession
+
+        self._usersession = usersession
+        return self._usersession
+
+
+    @property
     def user(self):
         """
         Returns the :any:`User` object corresponding to the current logged
@@ -109,20 +149,33 @@ class Context(object):
         user is not logged in.
         """
 
-        # Do we have a session cookie?
-        try:
-            cookie = self.ctx.cookies['gemini_archive_session']
-        except KeyError:
-            # No session cookie, not logged in
-            return None
+        # Have we looked this up already? See comment in __init__ about the 0.
+        if self._user != 0:
+            return self._user
 
-        # Find the session with a matching cookie
-        usersession = self.session.query(UserSession) \
-            .filter(UserSession.cookie == cookie).one_or_none()
+        # Do we have an usersession?
+        if self.usersession is None:
+            self._user = None
+            return self._user
 
-        # Did we get an  invalid session?
-        if usersession is None or not usersession.valid:
-            return None
+        # If this is an anonymous user session, usersession.user will be None
+        self._user = self.usersession.user
+        return self._user
 
-        # If this is an anonymous session, usersession.user will be None
-        return usersession.user
+
+    @property
+    def access_level(self):
+        """
+        Determine the access level for this context
+        """
+
+        # If we are logged in, get the access level from the user record
+        if self.user:
+            return self.user.access_level
+
+        # We're not logged in. If we have a user session, it's an anonymous one
+        if self.usersession:
+            return ACCESS_LEVEL_ANON
+
+        # We're not logged in and have no usersession,
+        return ACCESS_LEVEL_NONE

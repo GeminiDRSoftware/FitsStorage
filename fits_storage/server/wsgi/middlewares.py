@@ -103,16 +103,11 @@ class ArchiveContextMiddleware(object):
             raise
 
         # Basics of the context are done, let's continue by creating an entry
-        # in the usagelog, and associate it to the context, too
+        # in the usagelog, and populate it from the context.
         try:
             usagelog = UsageLog(self.ctx)
             self.ctx.usagelog = usagelog
 
-            try:
-                self.ctx.usagelog.user_id = self.ctx.user.id
-            except AttributeError:
-                # No user defined
-                pass
             session.add(usagelog)
             session.commit()
         except Exception as e:

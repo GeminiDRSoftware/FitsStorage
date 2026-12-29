@@ -23,6 +23,7 @@ class UsageLog(Base):
     user_id = Column(Integer, ForeignKey(User.id), nullable=True, index=True)
     ip_address = Column(Text, index=True)
     user_agent = Column(Text)
+    access_level = Column(Integer)
     referer = Column(Text)
     method = Column(Text)
     uri = Column(Text)
@@ -50,9 +51,15 @@ class UsageLog(Base):
         if ctx is not None:
             self.ip_address = ctx.req.env.remote_ip
             self.user_agent = ctx.req.env.user_agent
+            self.access_level = ctx.access_level
             self.referer = ctx.req.env.referrer
             self.method = ctx.req.env.method
             self.uri = ctx.req.env.unparsed_uri
+
+            # ctx.user will return None if no user or usersession
+            user = ctx.user
+            if user is not None:
+                self.user_id = user.id
 
     def set_finals(self, ctx):
         """

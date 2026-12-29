@@ -25,6 +25,8 @@ def make_ctx():
     r.env = e
     ctx = Thing()
     ctx.req = r
+    ctx.user = None
+    ctx.access_level = 0
 
     return ctx
 

@@ -8,13 +8,17 @@ import os
 import urllib.parse
 from wsgiref.util import setup_testing_defaults
 
+from sqlalchemy import event
+
 from fits_storage_tests.code_tests.test_user_usersession import \
     make_user_testing_db
 
 from fits_storage import utcnow
 from fits_storage.config import get_config
 
-from fits_storage.server.orm.user import User
+from fits_storage.server.orm.usagelog import UsageLog
+from fits_storage.server.orm.user import User, ACCESS_LEVEL_NONE, \
+    ACCESS_LEVEL_ANON, ACCESS_LEVEL_INTERMEDIATE
 from fits_storage.server.orm.usersession import UserSession
 from fits_storage.server.wsgi.wsgiapp import application
 
@@ -191,3 +195,68 @@ def test_web_logout_not_logged_in(tmp_path):
     check_logout(None)
     check_logout('bad_cookie')
     check_logout(anonymous.cookie)
+
+
+def check_usagelog(session, cookie, user_id, access_level):
+    # Make a request, and check what got recorded in the usagelog for it
+    assert WebResponse('/whoami', cookie=cookie).status == '200 OK'
+
+    # End any transaction in our database session, to see the new entry
+    session.rollback()
+    usagelog = session.query(UsageLog).order_by(UsageLog.id.desc()).first()
+    assert usagelog.uri == '/whoami'
+    assert usagelog.status == 200
+    assert usagelog.user_id == user_id
+    assert usagelog.access_level == access_level
+
+
+def test_web_usagelog_user_and_access_level(tmp_path):
+    session = make_web_testing_db(tmp_path)
+
+    # Use an access level that is not the default for new users
+    user = session.query(User).one()
+    user.access_level = ACCESS_LEVEL_INTERMEDIATE
+    anonymous = UserSession()
+    session.add(anonymous)
+    session.commit()
+    user_id = user.id
+    anonymous_cookie = anonymous.cookie
+    user_cookie = web_login().cookie
+
+    check_usagelog(session, user_cookie, user_id, ACCESS_LEVEL_INTERMEDIATE)
+    check_usagelog(session, anonymous_cookie, None, ACCESS_LEVEL_ANON)
+    check_usagelog(session, 'bad_cookie', None, ACCESS_LEVEL_NONE)
+    check_usagelog(session, None, None, ACCESS_LEVEL_NONE)
+
+    # Once logged out, the old cookie no longer gives any access
+    check_logout(user_cookie)
+    check_usagelog(session, user_cookie, None, ACCESS_LEVEL_NONE)
+
+
+def test_web_usersession_lookups(tmp_path):
+    # The context should only look up the usersession once per request, even
+    # if there isn't a valid one to find.
+    session = make_web_testing_db(tmp_path)
+    cookie = web_login().cookie
+
+    lookups = []
+
+    def record_lookups(conn, cursor, statement, params, context, executemany):
+        if 'FROM usersession' in statement:
+            lookups.append(statement)
+
+    engine = session.get_bind()
+    event.listen(engine, 'before_cursor_execute', record_lookups)
+    try:
+        assert is_logged_in(cookie) is True
+        assert len(lookups) == 1
+
+        lookups.clear()
+        assert is_logged_in('bad_cookie') is False
+        assert len(lookups) == 1
+
+        lookups.clear()
+        assert is_logged_in(None) is False
+        assert len(lookups) == 0
+    finally:
+        event.remove(engine, 'before_cursor_execute', record_lookups)
