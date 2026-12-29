@@ -57,11 +57,15 @@ class FitsStorageConfig(dict):
     _ints = ['postgres_database_pool_size', 'postgres_database_max_overflow',
              'defer_threshold', 'defer_delay', 'fits_open_result_limit',
              'fits_closed_result_limit', 'min_dhs_age_seconds',
-             'robot_badness_threshold']
+             'robot_badness_threshold',
+             'anonymous_session_hours', 'anonymous_session_query_credit',
+             'anonymous_session_download_credit', 'user_session_hours']
     _lists = ['blocked_urls', 'export_destinations', 'gemini_fits_upload_auth',
               'gemini_api_authorization', 'block_user_agent_substrings',
               'allow_user_agent_strings', 'gemini_user_transfer']
     _floats = ['reduce_calcache_gbs']
+    _dicts = ['user_topup_days', 'user_query_topup', 'user_query_max',
+              'user_download_topup', 'user_download_max']
 
     def __init__(self, configfile=None, configstring=None,
                  builtin=True, builtinonly=False):
@@ -240,6 +244,32 @@ class FitsStorageConfig(dict):
             raise ValueError
         return result
 
+    def _getdict(self, key):
+        """
+        Parse the string from the config item and return a dict. This allows
+        config file entries of the form: foo = {'one': 1, 'two': 2}
+
+        This uses ast.literal_eval and the only error checking is that we end
+        up with a dict - if not, we raise a ValueError. If there are any other
+        errors, we just let the exception rise, as there's likely little we
+        can do about it, and we do not want to continue with missing config
+        items due to a typo in the config file.
+
+        Parameters
+        ----------
+        key - the name of the config item
+
+        Returns
+        -------
+        the actual dict
+        """
+        if self.config[key] in [None, '']:
+            return {}
+        result = literal_eval(self.config[key])
+        if not isinstance(result, dict):
+            raise ValueError
+        return result
+
     def __getitem__(self, key):
         if key in self._bools:
             return self.config.getboolean(key)
@@ -249,6 +279,8 @@ class FitsStorageConfig(dict):
             return self.config.getfloat(key)
         if key in self._lists:
             return self._getlist(key)
+        if key in self._dicts:
+            return self._getdict(key)
         return self.config[key]
 
     def __setitem__(self, key, value):

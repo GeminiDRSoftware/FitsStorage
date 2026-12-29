@@ -1,3 +1,5 @@
+import pytest
+
 from fits_storage.config import get_config
 from fits_storage_tests.code_tests.helpers import get_test_config
 
@@ -55,6 +57,35 @@ def test_list():
 
     assert type(b) is list
     assert len(b) == 0
+
+# Test dict return
+def test_dict():
+    configtext = """
+    [DEFAULT]
+    user_query_topup = {2: 10, 3: None}
+    user_query_max =
+    """
+    a = get_config(configstring=configtext, builtinonly=True, reload=True)
+
+    b = a.user_query_topup
+    assert type(b) is dict
+    assert b == {2: 10, 3: None}
+
+    # A blank value gives an empty dict
+    b = a.user_query_max
+    assert type(b) is dict
+    assert len(b) == 0
+
+# Test that a dict item with a value that is not a dict raises an error
+def test_dict_not_a_dict():
+    configtext = """
+    [DEFAULT]
+    user_query_topup = [1, 2]
+    """
+    a = get_config(configstring=configtext, builtinonly=True, reload=True)
+
+    with pytest.raises(ValueError):
+        a.user_query_topup
 
 # Test got correct default
 def test_default_dburl():
