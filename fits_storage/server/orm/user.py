@@ -92,8 +92,9 @@ class User(Base):
 
         due = True
         if self.last_credit_topup is not None:
-            days_since = ((utcnow() - self.last_credit_topup).total_seconds()
-                          / 86400)
+            # Compare dates, not times, so that a daily cron job doesn't miss
+            # a day if it runs slightly earlier than it did last time.
+            days_since = (utcnow().date() - self.last_credit_topup.date()).days
             if topup_days is not None and days_since < topup_days:
                 due = False
         if due:

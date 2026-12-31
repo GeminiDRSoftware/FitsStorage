@@ -150,6 +150,19 @@ def test_user_credit_topup_not_due():
     assert user.last_credit_topup == last_topup
 
 
+def test_user_credit_topup_due_by_date():
+    # A topup is due 7 days later by date, even if it's not quite 7*24 hours
+    set_user_test_config()
+    user = User('testuser')
+    user.query_credit = 1
+    user.last_credit_topup = datetime.datetime.combine(
+        utcnow().date() - datetime.timedelta(days=7),
+        datetime.time(23, 59, 59))
+
+    user.refresh_credit()
+    assert user.query_credit == 11
+
+
 def test_user_query_credit_topup():
     set_user_test_config()
     user = User('testuser')
