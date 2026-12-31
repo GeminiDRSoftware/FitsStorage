@@ -12,3 +12,4 @@ dist
 .DS_Store
 .pytest_cache
 _jb_pytest_runner.py.log
+pytest-of-*
