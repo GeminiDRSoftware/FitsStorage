@@ -11,7 +11,8 @@ from fits_storage.config import get_config
 
 from fits_storage.server.orm.ipprefix import IPPrefix
 from fits_storage.server.orm.usagelog import UsageLog
-from fits_storage.server.orm.user import User, ACCESS_LEVEL_NONE
+from fits_storage.server.orm.user import User, ACCESS_LEVEL_NONE, \
+    ACCESS_LEVEL_ANON
 from fits_storage.server.orm.usersession import UserSession
 from fits_storage.server.wsgi import context as context_module
 from fits_storage.server.wsgi.context import Context
@@ -26,6 +27,11 @@ ALLOWED_IP = '8.8.8.8'
 
 # A page that doesn't get any special treatment by the blocking code
 PAGE = '/user_list'
+
+# URLs that are allowed without a session or any credit. This is configurable,
+# so set our own values here rather than relying on those for a real server.
+NOTBLOCKED_URLS = ['/login', '/logout', '/whoami', '/request_account',
+                   '/request_password_reset', '/sitemap.xml']
 
 USERAGENT = 'Blocked - User agent deny'
 IPPREFIX = 'Blocked - IPPrefix'
@@ -58,6 +64,7 @@ def make_archive_testing_db(tmp_path, **config):
     fsc['is_archive'] = 'True'
     fsc['allow_user_agent_strings'] = "['GoodBot']"
     fsc['block_user_agent_substrings'] = "['BadBot', 'WorseBot']"
+    fsc['notblocked_url_prefixes'] = str(NOTBLOCKED_URLS)
     for key, value in config.items():
         fsc[key] = str(value)
 
@@ -266,14 +273,31 @@ def test_block_access_level_none(tmp_path):
 def test_block_access_level_none_allowed_urls(tmp_path):
     session = make_archive_testing_db(tmp_path, use_access_levels=True)
 
-    for path in ('/login', '/logout', '/whoami', '/request_account',
-                 '/request_password_reset', '/sitemap.xml'):
+    for path in NOTBLOCKED_URLS:
         check_allowed(session, path)
 
     # The home page redirects to the searchform
     response, usagelog = request(session, '/')
     assert usagelog.notes is None
     assert response.status.startswith('302')
+
+
+def test_block_notblocked_url_prefixes(tmp_path):
+    # Check that the configured values are what gets used, both with no session
+    # and with no credit
+    session = make_archive_testing_db(tmp_path, use_access_levels=True)
+    cookie = log_in(session, query_credit=0)
+
+    get_config()['notblocked_url_prefixes'] = str([PAGE])
+    check_allowed(session, PAGE)
+    check_allowed(session, PAGE, cookie=cookie)
+    check_blocked(session, ACCESS_LEVEL, '/whoami')
+    check_blocked(session, NO_QUERY_CREDIT, '/whoami', cookie=cookie)
+
+    # Blank means that there aren't any
+    get_config()['notblocked_url_prefixes'] = ''
+    check_blocked(session, ACCESS_LEVEL, PAGE)
+    check_blocked(session, NO_QUERY_CREDIT, PAGE, cookie=cookie)
 
 
 def test_block_query_credit(tmp_path):
@@ -327,6 +351,7 @@ def test_block_anonymous_session(tmp_path):
     response, usagelog = request(session, '/searchform')
     assert response.status == '200 OK'
     assert usagelog.notes is None
+    assert usagelog.access_level == ACCESS_LEVEL_ANON
     cookie = response.cookie
     assert cookie
 
