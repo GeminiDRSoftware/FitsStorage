@@ -53,7 +53,8 @@ class FitsStorageConfig(dict):
     _bools = ['using_sqlite', 'database_debug', 'use_utc', 'is_server',
               'is_archive', 'using_s3', 'using_previews', 'using_fitsverify',
               'logreports_use_materialized_view', 'orcid_enabled',
-              'development_bypass_auth', 'using_calcache']
+              'development_bypass_auth', 'using_calcache',
+              'use_access_levels', 'allow_by_ipprefix', 'deny_by_ipprefix']
     _ints = ['postgres_database_pool_size', 'postgres_database_max_overflow',
              'defer_threshold', 'defer_delay', 'fits_open_result_limit',
              'fits_closed_result_limit', 'min_dhs_age_seconds',

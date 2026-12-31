@@ -24,11 +24,10 @@ from .response import Response
 from fits_storage.config import get_config
 
 fsc = get_config()
-if fsc.is_archive:
-    from fits_storage.server.prefix_helpers import get_ipprefix_from_db
 
 
-blocked_msg = """
+
+ipprefix_blocked_msg = """
 Login Required. Please visit https://archive.gemini.edu/login
 
 Unfortunately, and like many on line data repositories, the Gemini Observatory
@@ -44,6 +43,45 @@ option. If you do not already have an ORCID ID, register for free at
 https://orcid.org/register
 """
 
+user_agent_blocked_msg = """
+Unfortunately, and like many on line data repositories, the Gemini Observatory
+Archive has been subject to a massive increase in excessive and/or malicious
+requests, often associated with AI training robots and associated malware. 
+
+This requests has been blocked. If you feel this is in error, please file a 
+ticket on the Gemini Helpdesk. Please include the date and time this happened 
+and the IP address you are attempting to connect from.
+"""
+
+access_level_none_blocked_msg = """
+Unfortunately, and like many on line data repositories, the Gemini Observatory
+Archive has been subject to a massive increase in excessive and/or malicious
+requests, often associated with AI training robots and associated malware,
+and we have been forced to place limits on anonymous access. 
+
+To get access to the archive, simply log in at https://archive.gemini.edu/login.
+If you do not already have an account, we recommend using the login via ORCID 
+option. If you do not already have an ORCID ID, register for free at 
+https://orcid.org/register
+"""
+
+out_of_quota_blocked_msg = """
+Unfortunately, and like many on line data repositories, the Gemini Observatory
+Archive has been subject to a massive increase in excessive and/or malicious
+requests, often associated with AI training robots and associated malware,
+and we have been forced to put usage quotas in place.
+
+If you are logged in, your account has exceeded those quotas, sorry. 
+Please file a helpdesk request at https://www.gemini.edu/observing/helpdesk/submit-general-helpdesk-request
+with a sentence or two describing the work you are doing and we are generally 
+happy to assign increased quotas on request.
+
+If you are not logged in, you have used up the smaller quota we apply to anonymous 
+users; to continue using to the archive, log in at https://archive.gemini.edu/login.
+If you do not already have an account, we recommend using the login via ORCID 
+option. If you do not already have an ORCID ID, register for free at 
+https://orcid.org/register
+"""
 
 class ContextResponseIterator(object):
     def __init__(self, response, context_closer):
@@ -87,7 +125,6 @@ class ArchiveContextMiddleware(object):
         self.application = application
         self.bytes_sent = 0
         fsc = get_config()
-        self.is_archive = fsc.is_archive
 
     def __call__(self, environ, start_response):
         self.ctx = get_context(initialize=True)
@@ -119,47 +156,51 @@ class ArchiveContextMiddleware(object):
             finally:
                 self.close()
 
-        # If we're the archive, and not logged in, and not an allowed user agent prefix, check if we should block
-        # this request. Note, the allow_user_agent_strings are *prefixes* to allow trailing version numbers.
-        if self.is_archive and not self.ctx.usagelog.user_id and \
-                True not in [self.ctx.req.env.user_agent.startswith(a) for a in fsc.allow_user_agent_strings]:
-            # User agent check
-            for badword in fsc.block_user_agent_substrings:
-                if self.ctx.req.env.user_agent and \
-                        badword in self.ctx.req.env.user_agent:
-                    # Blocked!
-                    usagelog.add_note(f"Blocked - User agent {badword}")
-                    session.commit()
-                    self.ctx.resp.content_type = 'text/plain'
-                    self.ctx.resp.status = Return.HTTP_FORBIDDEN
-                    usagelog.status = self.ctx.resp.status
-                    session.commit()
-                    return self.ctx.resp.append(blocked_msg).respond()
-            # IPPrefix check - Find if this request comes from a known IPPrefix
-            ipp = get_ipprefix_from_db(session, self.ctx.req.env.remote_ip)
+        # Request blocking. To block the request, return out of this code with
+        # a blocked response. If we get to the end of this block, the request
+        # will be fulfilled.
 
-            try:
-                allowed_url = (
-                    self.ctx.req.env.unparsed_uri.startswith('/login') or
-                    self.ctx.req.env.unparsed_uri.startswith('/orcid') or
-                    self.ctx.req.env.unparsed_uri.startswith('/noirlabsso') or
-                    self.ctx.req.env.unparsed_uri.startswith('/logout'))
-                # Maybe we should allow request_account etc. here too, but
-                # that seems risky, so they'll need to use another ISP for that,
-                # or just use orcid.
-            except AttributeError:
-                allowed_url = False
+        blocked = self.ctx.block_request
 
-            if ipp and ipp.deny and not allowed_url:
-                # Blocked!
-                usagelog.add_note(f"Blocked - IPPrefix {ipp.prefix}")
-                session.commit()
-                self.ctx.resp.content_type = 'text/plain'
-                self.ctx.resp.status = Return.HTTP_FORBIDDEN
-                usagelog.status = self.ctx.resp.status
-                session.commit()
-                return self.ctx.resp.append(blocked_msg).respond()
+        if blocked == self.ctx.BLOCKED_USERAGENT:
+            usagelog.add_note(f"Blocked - User agent deny")
+            self.ctx.resp.content_type = 'text/plain'
+            self.ctx.resp.status = Return.HTTP_FORBIDDEN
+            usagelog.status = self.ctx.resp.status
+            session.commit()
+            return self.ctx.resp.append(user_agent_blocked_msg).respond()
 
+        if blocked == self.ctx.BLOCKED_IPPREFIX:
+            usagelog.add_note(f"Blocked - IPPrefix")
+            self.ctx.resp.content_type = 'text/plain'
+            self.ctx.resp.status = Return.HTTP_FORBIDDEN
+            usagelog.status = self.ctx.resp.status
+            session.commit()
+            return self.ctx.resp.append(ipprefix_blocked_msg).respond()
+
+        if blocked == self.ctx.BLOCKED_ACCESS_LEVEL_NONE:
+            usagelog.add_note(f"Blocked - Access Level None")
+            self.ctx.resp.content_type = 'text/plain'
+            self.ctx.resp.status = Return.HTTP_FORBIDDEN
+            usagelog.status = self.ctx.resp.status
+            session.commit()
+            return self.ctx.resp.append(access_level_none_blocked_msg).respond()
+
+        if blocked == self.ctx.BLOCKED_NO_QUERY_CREDIT:
+            usagelog.add_note(f"Blocked - Out of Query Credit")
+            self.ctx.resp.content_type = 'text/plain'
+            self.ctx.resp.status = Return.HTTP_FORBIDDEN
+            usagelog.status = self.ctx.resp.status
+            session.commit()
+            return self.ctx.resp.append(out_of_quota_blocked_msg).respond()
+
+        if blocked == self.ctx.BLOCKED_NO_DOWNLOAD_CREDIT:
+            usagelog.add_note(f"Blocked - Out of Download Credit")
+            self.ctx.resp.content_type = 'text/plain'
+            self.ctx.resp.status = Return.HTTP_FORBIDDEN
+            usagelog.status = self.ctx.resp.status
+            session.commit()
+            return self.ctx.resp.append(out_of_quota_blocked_msg).respond()
 
         # Actually handle the request
         try:

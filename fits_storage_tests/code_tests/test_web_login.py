@@ -27,6 +27,7 @@ from fits_storage.server.wsgi.wsgiapp import application
 # a web server.
 
 COOKIE_NAME = 'gemini_archive_session'
+MAGIC_COOKIE_NAME = 'gemini_fits_authorization'
 TEMPLATE_ROOT = os.path.abspath(os.path.join(
     os.path.dirname(__file__), '..', '..', 'data', 'templates'))
 
@@ -34,16 +35,23 @@ TEMPLATE_ROOT = os.path.abspath(os.path.join(
 class WebResponse(object):
     """
     Make a request to the WSGI application, and hold the response.
+    cookie and magic are the values of the session and magic download cookies.
     If formdata (a dict) is given, it is sent as a POST.
     """
-    def __init__(self, path, cookie=None, formdata=None):
+    def __init__(self, path, cookie=None, formdata=None, magic=None,
+                 user_agent='code_tests', ip='127.0.0.1'):
         environ = {'PATH_INFO': path,
                    'QUERY_STRING': '',
-                   'REMOTE_ADDR': '127.0.0.1',
-                   'HTTP_USER_AGENT': 'code_tests'}
+                   'REMOTE_ADDR': ip}
+        if user_agent is not None:
+            environ['HTTP_USER_AGENT'] = user_agent
+        cookies = http.cookies.SimpleCookie()
         if cookie is not None:
-            cookies = http.cookies.SimpleCookie({COOKIE_NAME: cookie})
-            environ['HTTP_COOKIE'] = cookies.output(header='').strip()
+            cookies[COOKIE_NAME] = cookie
+        if magic is not None:
+            cookies[MAGIC_COOKIE_NAME] = magic
+        if cookies:
+            environ['HTTP_COOKIE'] = cookies.output(header='', sep=';').strip()
         if formdata is not None:
             body = urllib.parse.urlencode(formdata).encode('utf-8')
             environ['REQUEST_METHOD'] = 'POST'

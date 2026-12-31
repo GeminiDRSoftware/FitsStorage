@@ -50,3 +50,47 @@ def test_ipprefix():
     ip = '1.3.1.1'
     t = session.query(IPPrefix).filter(IPPrefix.prefix.op('>>')(ip)).all()
     assert len(t) == 0
+
+    # Don't leave a transaction open, as that stops the next test from dropping
+    # the tables
+    session.close()
+
+
+@pytest.mark.skipif(fsc.using_sqlite is True,
+                    reason='Cannot test IPPrefix functionality using sqlite')
+def test_ipprefix_block_request():
+    # Check blocking requests by IPPrefix, using a real lookup in the database.
+    # The other blocking tests, which don't need postgres, are in
+    # test_block_request.py. These imports reload the configuration, so they
+    # can't be done until after the using_sqlite checks above.
+    from fits_storage_tests.code_tests.test_web_login import WebResponse, \
+        TEMPLATE_ROOT
+    from fits_storage.db.createtables import drop_tables
+    from fits_storage.server.prefix_helpers import get_ipprefix_from_db
+    from fits_storage.server.wsgi import context
+
+    session = make_empty_pg_testing_db()
+    testfsc = get_config()
+    testfsc['is_archive'] = 'True'
+    testfsc['deny_by_ipprefix'] = 'True'
+    testfsc['allow_user_agent_strings'] = ''
+    testfsc['block_user_agent_substrings'] = ''
+    testfsc['template_root'] = TEMPLATE_ROOT
+    # This only gets imported if is_archive was set at import time.
+    context.get_ipprefix_from_db = get_ipprefix_from_db
+
+    try:
+        ipp = IPPrefix()
+        ipp.prefix = '1.1.0.0/16'
+        ipp.deny = True
+        session.add(ipp)
+        session.commit()
+
+        assert WebResponse('/user_list', ip='1.1.1.1').status.startswith('403')
+        assert WebResponse('/login', ip='1.1.1.1').status.startswith('200')
+        assert WebResponse('/user_list', ip='1.2.1.1').status.startswith('200')
+    finally:
+        # Importing the WSGI application adds more tables. Clean up, as tests
+        # that don't import it wouldn't know to drop those.
+        session.close()
+        drop_tables(session)
