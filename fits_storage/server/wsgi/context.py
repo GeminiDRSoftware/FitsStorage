@@ -296,16 +296,9 @@ class Context(object):
                 # searchform is handled specifically later.
                 # Whether to have 'file' here is non-obvious. I think we don't.
                 # It would be allowed by user_agent in some cases.
-                allowed_url_prefixes = (
-                    '/jsonfilelist', '/jsonfilenames', '/jsonsummary',
-                    '/jsonqastate', '/jsoncalmgr',
-                    '/login', '/orcid', '/noirlabsso', '/logout', '/whoami',
-                    '/request_account', '/request_password_reset', '/password_reset',
-                    '/sitemap.xml', '/static', '/help'
-                )
                 # Need to check '/' explicitly here, can't be a prefix
                 if self.req.env.uri == '/' or \
-                        self.uri_starts_with(allowed_url_prefixes):
+                        self.uri_starts_with(self.fsc.notblocked_url_prefixes):
                     return 0
 
                 # Very specific URL to request an anonymous session
@@ -323,14 +316,7 @@ class Context(object):
                 # how much data they are requesting. If they have any quota left
                 # we allow the query, and then we deduct actual usage in the
                 # handler code under .web
-                allowed_url_prefixes = (
-                    '/jsonfilelist', '/jsonfilenames', '/jsonsummary',
-                    '/jsonqastate', '/jsoncalmgr',
-                    '/login', '/orcid', '/noirlabsso', '/logout', '/whoami',
-                    '/request_account', '/request_password_reset', '/password_reset',
-                    '/sitemap.xml', '/static', '/help'
-                )
-                if self.uri_starts_with(allowed_url_prefixes):
+                if self.uri_starts_with(self.fsc.notblocked_url_prefixes):
                     return 0
 
                 if self.uri_starts_with(('/file', '/download/')):

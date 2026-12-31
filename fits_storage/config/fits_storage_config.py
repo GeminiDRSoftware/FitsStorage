@@ -63,7 +63,8 @@ class FitsStorageConfig(dict):
              'anonymous_session_download_credit', 'user_session_hours']
     _lists = ['blocked_urls', 'export_destinations', 'gemini_fits_upload_auth',
               'gemini_api_authorization', 'block_user_agent_substrings',
-              'allow_user_agent_strings', 'gemini_user_transfer']
+              'allow_user_agent_strings', 'gemini_user_transfer',
+              'notblocked_url_prefixes']
     _floats = ['reduce_calcache_gbs']
     _dicts = ['user_topup_days', 'user_query_topup', 'user_query_max',
               'user_download_topup', 'user_download_max']
