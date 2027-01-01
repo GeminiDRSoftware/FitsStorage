@@ -12,23 +12,48 @@
 <p>Welcome to the Gemini Observatory Archive. We have tried to make the system as simple to use as possible.</p>
 
 <h2 id="access">Access to the Archive</h2>
-<p>The GOA is publicly available. There is usually no need to authenticate in any way to search the archive, however
-recent events have forced us to <a href="#blocked">require login for some IP address ranges</a>.</p>
+<p>The GOA is publicly available. There is usually no need to authenticate to search the archive. </p>
+
+<p>However, we have been forced to implement access restrictions to mitigate extremely large volumes of requests
+from web scrapers and other 'bots'. These restrictions aim to block malicious use while allowing typical legitimate
+use patterns, but this is not perfect and unfortunately some legitimate users will find that their access is restricted
+if they do not log in to GOA.</p>
+
+<p>We strongly encourage legitimate science users of GOA to log in, either by registering for a GOA account,
+or by logging in using ORCID. If you already have an ORCID, this is very simple, and if you do not, registering for
+an ORCID ID is also very simple.</p>
 
 <p>Science data from Gemini usually has a 12-month proprietary period during which it is only
 available to the observing program PI (or their delegates). After this, the data becomes public.</p>
 
-<h3 id="blocked">IP prefix blocked / Login Required message</h3>
+<h3 id="blocked">IP prefix blocked / Quota exceeded / Login Required message</h3>
 
 <p>In common with many other online data repositories, we recently experienced a huge increase
-in malicious web requests, believed to be associated with AI training robots. Unchecked, these present significant
-server load and bandwidth costs to the observatory and we implemented code to limit access from the IP address ranges
-from which these originate. Unfortunately, this includes some residential internet providers, as many of these requests
-come from malware that has infected personal computers.</p>
+in malicious web requests, often associated with AI training or other web scraping robots. Unchecked, these present significant
+server load and bandwidth costs to the observatory. These often make use of malware and residential proxies and other means to hide their origin,
+forcing us to restrict access to GOA in various ways, especially for users who are not logged in.</p>
 
 <p>If you find that you are getting a blocked or login required message when trying to access the archive, simply
-<a href="/login">login</a> to the GOA to restore access. We do not block any requests from logged in users. We
-recommend new users to sign in via ORCID.</p>
+<a href="/login">login</a> to the GOA to restore access. We recommend new users to sign in via ORCID.</p>
+
+<p>Once logged in, you have a usage limit far greater than that you get when not logged in. However, we do by default still
+have usage limits on logged-in users. If you find these limits are not sufficient for your use case, please file a helpdesk
+ticket with a brief explanation - in almost all cases, we are happy to increase usage limits on request.</p>
+
+<h2 id="AUP">Acceptable Use Policy</h2>
+<p>We provide access to GOA so that you can do science with Gemini Observatory data products and otherwise further the mission of the Observatory.
+We welcome any genuine effort to do science with our data.</p>
+
+<p>Access may be revoked if you misuse our resources, interfere with other users, do anything that negatively affects GOA,
+or otherwise do anything that would waste observatory resources or bring the Observatory into disrepute. This includes making an excessive number of requests to GOA, including
+attempts to recursively scrape archive search result pages. GOA may automatically revoke access in order to protect GOA from excessive numbers of requests.
+We appreciate that some science cases require lots of archive access, and we are more than happy to accommodate that. If you're unsure if your use case may be considered excessive,
+or if you are planning a project that will require very heavy archive use, please contact us via the Gemini Observatory helpdesk.</p>
+
+<p>If you provide your GOA credentials to an AI agent, or otherwise have an AI agent access the archive on your behalf, you will be deemed responsible for GOA use by
+your agents and for ensuring that such use complies with this AUP.</p>
+
+<p>All GOA activity is logged, and observatory staff have access to those logs in order to fix bugs and improve the technical performance of the archive.</p>
 
 <h2 id="searching">Searching</h2>
 <p>There is only one search form for the archive. The archive can be found at 
